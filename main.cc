@@ -2,6 +2,23 @@
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <map>
+#include <vector>
+#include <cstdint>
+
+enum AddressState{
+    MODIFIED,
+    EXCLUSIVE,
+    SHARED,
+    INVALID
+};
+
+struct AddressEntry
+{
+    int cache_num;
+    int set_num;
+    AddressState state;
+};
 
 int main (int argc, char* argv[]){
     if (argc != 5){
@@ -9,9 +26,9 @@ int main (int argc, char* argv[]){
         return 1;
     }
 
-    int cache_size = atoi(argv[1]);
-    int associativity = atoi(argv[2]);
-    int block_size = atoi(argv[3]);
+    // int _cache_size = atoi(argv[1]);
+    // int _associativity = atoi(argv[2]);
+    // int _block_size = atoi(argv[3]);
     const char* cache_dump_file = argv[4];
 
     std::ifstream infile(cache_dump_file);
@@ -21,29 +38,33 @@ int main (int argc, char* argv[]){
     }
 
     std::string line;
-    int cache_number;
+    int cache_number = -1;
+
+    std::map<uint64_t, std::vector<AddressEntry>> address_map;
+
     while (std::getline(infile, line)) {
         int temp_cache_number;
         int num_ret = std::sscanf(line.c_str(), "====================== SHOWING CACHE %d", &temp_cache_number);
 
         if (num_ret == 1){
             cache_number = temp_cache_number;
-            std::cout << "====================== SHOWING CACHE " << cache_number << std::endl;
             continue;
         }
         
         int set_number;
-        int addrs[8], states[8];
-        num_ret = std::sscanf(line.c_str(), "set %d: %x %d %x %d %x %d %x %d %x %d %x %d %x %d %x %d ", 
+        uint64_t addrs[8];
+        int state_nums[8];
+
+        num_ret = std::sscanf(line.c_str(), "set %d: %lx %d %lx %d %lx %d %lx %d %lx %d %lx %d %lx %d %lx %d ", 
             &set_number,
-            &addrs[0], &states[0],
-            &addrs[1], &states[1],
-            &addrs[2], &states[2],
-            &addrs[3], &states[3],
-            &addrs[4], &states[4],
-            &addrs[5], &states[5],
-            &addrs[6], &states[6],
-            &addrs[7], &states[7]
+            &addrs[0], &state_nums[0],
+            &addrs[1], &state_nums[1],
+            &addrs[2], &state_nums[2],
+            &addrs[3], &state_nums[3],
+            &addrs[4], &state_nums[4],
+            &addrs[5], &state_nums[5],
+            &addrs[6], &state_nums[6],
+            &addrs[7], &state_nums[7]
         );
 
         if (num_ret != 17){
@@ -51,15 +72,28 @@ int main (int argc, char* argv[]){
             continue;
         }
 
-        std::cout << "set " << set_number << ": ";
-
         for (int i = 0; i < 8; i++){
-            std::cout << std::hex << addrs[i] << std::dec << " " << states[i] << " ";
-        }
+            AddressEntry entry;
+            entry.cache_num = cache_number;
+            entry.set_num = set_number;
+            entry.state = static_cast<AddressState>(state_nums[i]);
 
-        std::cout << std::endl;
+            address_map[addrs[i]].push_back(entry);
+        }
     }
 
     infile.close();
+
+    for (const auto& [key, vec] : address_map) {
+        std::cout << key << '\n';
+
+        for (const auto& entry : vec) {
+            std::cout << '\t'
+                    << entry.cache_num << " "
+                    << entry.set_num   << " "
+                    << entry.state     << '\n';
+        }
+    }
+    
     return 0;
 }
