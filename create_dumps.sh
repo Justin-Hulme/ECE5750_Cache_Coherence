@@ -5,7 +5,7 @@
 
 dirnames="fluidanimate bodytrack blackscholes"
 cachesz="16384 32768"
-bin=C1
+bin=C3
 for myD in $dirnames
 do
 	echo $myD
