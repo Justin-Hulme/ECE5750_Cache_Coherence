@@ -7,10 +7,10 @@
 #include <cstdint>
 
 enum AddressState{
-    MODIFIED,
-    EXCLUSIVE,
-    SHARED,
-    INVALID
+    INVALID = 0,
+    MODIFIED = 1,
+    EXCLUSIVE = 2,
+    SHARED = 3
 };
 
 struct AddressEntry
@@ -18,6 +18,14 @@ struct AddressEntry
     int cache_num;
     int set_num;
     AddressState state;
+};
+
+const bool illegal_state_table[4][4] = 
+{
+    {0, 0, 0, 0},
+    {0, 1, 1, 1},
+    {0, 1, 1, 1},
+    {0, 1, 1, 0}
 };
 
 int main (int argc, char* argv[]){
@@ -44,7 +52,7 @@ int main (int argc, char* argv[]){
 
     while (std::getline(infile, line)) {
         int temp_cache_number;
-        int num_ret = std::sscanf(line.c_str(), "====================== SHOWING CACHE %d", &temp_cache_number);
+        int num_ret = std::sscanf(line.c_str(), "%*[^S]SHOWING CACHE %d", &temp_cache_number);
 
         if (num_ret == 1){
             cache_number = temp_cache_number;
@@ -68,7 +76,7 @@ int main (int argc, char* argv[]){
         );
 
         if (num_ret != 17){
-            std::cout << "Something went wrong when parsing the file" << std::endl;
+            std::cout << "Something went wrong when parsing the file: " << line.c_str() << std::endl;
             continue;
         }
 
@@ -84,15 +92,33 @@ int main (int argc, char* argv[]){
 
     infile.close();
 
-    for (const auto& [key, vec] : address_map) {
-        std::cout << key << '\n';
+    bool was_incoherent = false;
 
-        for (const auto& entry : vec) {
-            std::cout << '\t'
-                    << entry.cache_num << " "
-                    << entry.set_num   << " "
-                    << entry.state     << '\n';
+    for (const auto& [address, address_entries] : address_map) {
+        if (address_entries.size() == 1){
+            continue;
         }
+
+        for (long unsigned int i = 0; i < address_entries.size(); i++){
+            for (long unsigned int j = i + 1; j < address_entries.size(); j++){
+                AddressEntry elm1 = address_entries.at(i);
+                AddressEntry elm2 = address_entries.at(j);
+
+                bool incoherent = illegal_state_table[elm1.state][elm2.state];
+
+                int max_cache_num = std::max(elm1.cache_num, elm2.cache_num);
+                int min_cache_num = std::min(elm1.cache_num, elm2.cache_num);
+
+                if (incoherent){
+                    std::cout << "Cache " << max_cache_num << " incoherent with Cache " << min_cache_num << " Violating Address: " << std::hex << address << std::dec << std::endl;
+                    was_incoherent = true;
+                }
+            }
+        }
+    }
+
+    if (!was_incoherent){
+        std::cout << "protocol appears coherent" << std::endl;
     }
     
     return 0;
