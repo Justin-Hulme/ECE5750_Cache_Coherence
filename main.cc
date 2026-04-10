@@ -28,6 +28,23 @@ const bool illegal_state_table[4][4] =
     {0, 1, 1, 0}
 };
 
+enum InvalidState{
+    MM,
+    ME,
+    MS,
+    EE,
+    ES,
+    VA
+};
+
+const InvalidState illegal_state_table_types[4][4] = 
+{
+    {VA, VA, VA, VA},
+    {VA, MM, ME, MS},
+    {VA, ME, EE, ES},
+    {VA, MS, ES, VA}
+};
+
 int main (int argc, char* argv[]){
     if (argc != 5){
         std::cout << "invalid arguments. Follow the format <cache size> <associativity> <block_size> <cache_dump_file>" << std::endl;
@@ -110,7 +127,34 @@ int main (int argc, char* argv[]){
                 int min_cache_num = std::min(elm1.cache_num, elm2.cache_num);
 
                 if (incoherent){
-                    std::cout << "Cache " << max_cache_num << " incoherent with Cache " << min_cache_num << " Violating Address: " << std::hex << address << std::dec << std::endl;
+                    #ifdef DEBUG
+                    std::cout << min_cache_num << ", " << max_cache_num << ", " << address << ", ";
+                    
+                    switch (illegal_state_table_types[elm1.state][elm2.state])
+                    {
+                        case MM:
+                            std::cout << "MM" << std::endl;
+                            break;
+                        case ME:
+                            std::cout << "ME" << std::endl;
+                            break;
+                        case MS:
+                            std::cout << "MS" << std::endl;
+                            break;
+                        case EE:
+                            std::cout << "EE" << std::endl;
+                            break;
+                        case ES:
+                            std::cout << "ES" << std::endl;
+                            break;
+                        case VA:
+                            std::cout << "VA" << std::endl;
+                            break;
+                    }
+                    
+                    #else
+                    std::cout << "Cache " << min_cache_num << " incoherent with Cache " << max_cache_num << " Violating Address: " << std::hex << address << std::dec << std::endl;
+                    #endif
                     was_incoherent = true;
                 }
             }
